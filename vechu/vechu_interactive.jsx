@@ -108,6 +108,33 @@ function DiceDisplay({ value, selected, selectable, onTap }) {
   );
 }
 
+// ===== 토큰 표시 컴포넌트 =====
+// 왼쪽 토큰부터 사용한다. 사용한 토큰은 점선 외곽선으로 남는다.
+function TokenDisplay({ count }) {
+  const usedCount = INITIAL_TOKENS - count;
+  return (
+    <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 4 }}>
+      {Array.from({ length: INITIAL_TOKENS }, (_, i) => (
+        <svg key={i} width={18} height={18} viewBox="0 0 24 24" style={{ display: 'block' }}>
+          {i < usedCount ? (
+            <circle cx="12" cy="12" r="10" fill="none" stroke={COLOR.borderDark} strokeWidth="1.5" strokeDasharray="3 2.2" />
+          ) : (
+            <>
+              <defs>
+                <linearGradient id={`vechu-token-${i}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={COLOR.green} />
+                  <stop offset="1" stopColor={COLOR.greenPale} />
+                </linearGradient>
+              </defs>
+              <circle cx="12" cy="12" r="10" fill={`url(#vechu-token-${i})`} stroke={COLOR.greenDark} strokeWidth="1.4" />
+            </>
+          )}
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 // ===== 점수 기록 컴포넌트 =====
 function ScoreHistory({ records, expanded, onToggle }) {
   return (
@@ -156,7 +183,7 @@ function VechuGame() {
   // 주사위 상태
   const [dice, setDice] = useState([1, 1]);
   const [displayDice, setDisplayDice] = useState([1, 1]);
-  const [rolledCount, setRolledCount] = useState(2);
+  const [tokens, setTokens] = useState(INITIAL_TOKENS);
   const [selectedDice, setSelectedDice] = useState([]);
   const [scoreChoice, setScoreChoice] = useState(null); // 'add' | 'sub' | null
 
@@ -211,18 +238,19 @@ function VechuGame() {
     setPhase(PHASE.ROLLING);
     setSelectedDice([]);
     setScoreChoice(null);
+    setTokens(INITIAL_TOKENS);
 
     startRollAnimation([0, 1], () => {
       const newDice = rollTwoDice();
+      const newTokens = nextTokenCount(INITIAL_TOKENS, newDice);
       setDice(newDice);
       setDisplayDice(newDice);
-      setRolledCount(2);
+      setTokens(newTokens);
 
-      const maxReroll = maxRerollCount(2, newDice);
-      if (maxReroll > 0) {
+      if (newTokens > 0) {
         setPhase(PHASE.REROLL);
       } else {
-        // 1×1 비더블 등: 바로 점수 선택으로 (실제로 2개 굴린 비더블은 1개 가능이므로 여기 올 일은 없음)
+        // 토큰 0개: 바로 점수 선택으로 (토큰 2개로 시작하므로 첫 굴림에서는 여기 올 일 없음)
         setPhase(PHASE.SCORE_SELECT);
       }
     });
@@ -235,20 +263,20 @@ function VechuGame() {
     setPhase(PHASE.REROLLING);
 
     startRollAnimation(selectedDice, () => {
-      const { newDice, rolledCount: rc } = performReroll(dice, selectedDice);
+      const newDice = performReroll(dice, selectedDice);
+      const newTokens = nextTokenCount(tokens, newDice);
       setDice(newDice);
       setDisplayDice(newDice);
-      setRolledCount(rc);
+      setTokens(newTokens);
       setSelectedDice([]);
 
-      const maxReroll = maxRerollCount(rc, newDice);
-      if (maxReroll > 0) {
+      if (newTokens > 0) {
         setPhase(PHASE.REROLL);
       } else {
         setPhase(PHASE.SCORE_SELECT);
       }
     });
-  }, [dice, selectedDice, startRollAnimation]);
+  }, [dice, selectedDice, tokens, startRollAnimation]);
 
   // ===== 넘어가기 =====
   const handleSkipReroll = useCallback(() => {
@@ -258,7 +286,7 @@ function VechuGame() {
 
   // ===== 주사위 선택 토글 =====
   const toggleDieSelection = useCallback((idx) => {
-    const maxSel = maxRerollCount(rolledCount, dice);
+    const maxSel = tokens;
     setSelectedDice(prev => {
       if (prev.includes(idx)) {
         return prev.filter(i => i !== idx);
@@ -273,7 +301,7 @@ function VechuGame() {
       // maxSel === 2이고 이미 2개 선택: 가장 오래된 것 해제
       return [prev[prev.length - 1], idx];
     });
-  }, [rolledCount, dice]);
+  }, [tokens]);
 
   // ===== 점수 확인 =====
   const handleConfirmScore = useCallback(() => {
@@ -362,7 +390,6 @@ function VechuGame() {
   const currentPlayer = players[currentPlayerIdx];
   const currentScore = scores[currentPlayerIdx];
   const isRolling = phase === PHASE.ROLLING || phase === PHASE.REROLLING;
-  const maxReroll = phase === PHASE.REROLL ? maxRerollCount(rolledCount, dice) : 0;
   const gameTitle = target === TARGET_DOUBLE ? '배추 곱빼기' : '배추';
 
   // ===== 게임 종료 화면 =====
@@ -451,7 +478,7 @@ function VechuGame() {
       </div>
 
       {/* 주사위 + 액션 영역 */}
-      <div style={{ ...PANEL, textAlign: 'center' }}>
+      <div style={{ ...PANEL, position: 'relative', paddingTop: 20, paddingBottom: 20, textAlign: 'center' }}>
         {/* 현재 플레이어 */}
         <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>{currentPlayer}의 차례</div>
 
@@ -463,6 +490,9 @@ function VechuGame() {
         {/* 주사위 표시 (대기 아닐 때) */}
         {phase !== PHASE.WAITING && (
           <div>
+            {/* 토큰 */}
+            <TokenDisplay count={tokens} />
+
             {/* 주사위 */}
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginBottom: 12 }}>
               <DiceDisplay
@@ -497,12 +527,9 @@ function VechuGame() {
               <div style={{ fontSize: 18, fontWeight: 700, color: COLOR.yellow, marginBottom: 8 }}>더블!</div>
             )}
 
-            {/* 다시 굴리기 안내 + 버튼 */}
+            {/* 다시 굴리기 버튼 */}
             {phase === PHASE.REROLL && (
               <div>
-                <div style={{ fontSize: 13, color: COLOR.textMuted, marginBottom: 10 }}>
-                  {maxReroll}개 다시굴리기 가능
-                </div>
                 {selectedDice.length > 0 ? (
                   <button onClick={handleReroll} style={BTN_LARGE}>굴리기</button>
                 ) : (

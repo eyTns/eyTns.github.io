@@ -11,6 +11,7 @@ const COLOR = {
   greenLight: '#dcfce7',
   greenBorder: '#86efac',
   greenDark: '#15803d',
+  greenPale: '#bbf7d0',
   yellow: '#f59e0b',
   yellowLight: '#fef3c7',
   yellowBorder: '#fcd34d',
@@ -62,6 +63,7 @@ const TARGET_NORMAL = 50;
 const TARGET_DOUBLE = 75;
 const MIN_PLAYERS = 1;
 const MAX_PLAYERS = 8;
+const INITIAL_TOKENS = 2;
 const ROLL_DURATION_MS = 500;
 const ROLL_INTERVAL_START = 40;
 

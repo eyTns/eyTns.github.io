@@ -527,14 +527,13 @@ function VechuGame() {
               <div style={{ fontSize: 18, fontWeight: 700, color: COLOR.yellow, marginBottom: 8 }}>더블!</div>
             )}
 
-            {/* 다시 굴리기 버튼 */}
-            {phase === PHASE.REROLL && (
-              <div>
-                {selectedDice.length > 0 ? (
-                  <button onClick={handleReroll} style={BTN_LARGE}>굴리기</button>
-                ) : (
-                  <button onClick={handleSkipReroll} style={{ ...BTN, fontSize: 16, padding: '12px 28px' }}>넘어가기</button>
-                )}
+            {/* 다시 굴리기 버튼: 굴리는 동안에는 둘 다 비활성 */}
+            {(phase === PHASE.REROLL || isRolling) && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+                <button onClick={handleSkipReroll} disabled={isRolling}
+                  style={isRolling ? { ...BTN_DISABLED, ...BTN_PAIR } : { ...BTN, ...BTN_PAIR }}>넘어가기</button>
+                <button onClick={handleReroll} disabled={selectedDice.length === 0 || isRolling}
+                  style={selectedDice.length === 0 || isRolling ? { ...BTN_DISABLED, ...BTN_PAIR, fontWeight: 600 } : { ...BTN_PRIMARY, ...BTN_PAIR }}>굴리기</button>
               </div>
             )}
 

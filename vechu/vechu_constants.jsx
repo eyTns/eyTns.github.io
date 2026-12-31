@@ -51,6 +51,14 @@ const BTN_DISABLED = {
   cursor: 'not-allowed',
 };
 
+// 좌우로 나란히 놓는 두 버튼의 공통 크기
+const BTN_PAIR = {
+  width: 128,
+  height: 44,
+  padding: 0,
+  fontSize: 16,
+};
+
 const PANEL = {
   padding: 16,
   background: COLOR.panel,
